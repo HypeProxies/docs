@@ -1,0 +1,26 @@
+# HypeProxies Documentation
+
+> Official documentation and API reference for HypeProxies dedicated ISP proxies, cloud servers (VPS, bare metal, Mac mini), and the Reseller API.
+
+## API Connection Basics
+- Base URL: https://app.hypeproxies.com/api
+- Authentication header: Authorization: ApiKey <YOUR_API_KEY>
+- Do NOT use Bearer with API keys (Bearer is for dashboard sign-ins only).
+- Create and manage keys: https://app.hypeproxies.com/api-keys
+- Key permissions: Read-only (GET, HEAD, OPTIONS) or Read & write (full access), with an optional expiry and IP allowlist.
+- Safe test endpoint: GET https://app.hypeproxies.com/api/v1/service/proxy
+
+## Key Pages
+- [API quickstart and AI agent setup](https://docs.hypeproxies.com/proxy/api-quickstart.html): How any customer or AI agent creates an API key, authenticates, manages proxies, and sets up safe agent access.
+- [API reference](https://docs.hypeproxies.com/api/reseller/): Interactive API documentation for proxy management (/v1/service/proxy/*) and approved-reseller endpoints (/v1/reseller/*).
+- [OpenAPI JSON spec](https://docs.hypeproxies.com/api/reseller/openapi.json): Machine-readable OpenAPI 3.1 schema for every documented endpoint, error and webhook.
+
+## Service Guides
+- [Connecting to your Mac mini](https://docs.hypeproxies.com/mac-mini/connecting.html)
+- [Windows server monitoring](https://docs.hypeproxies.com/monitoring/windows-servers.html)
+
+## Agent Safety Rules
+- Never log, echo, or commit HYPEPROXIES_API_KEY or proxy credentials. GET /v1/service/proxy and /v1/service/proxy/{instance_id}/list return proxy passwords.
+- Use Read-only keys unless write actions (whitelists, password changes, IP replacement, reseller orders) are required.
+- Send a new UUID Idempotency-Key header on every POST /v1/reseller/orders and POST /v1/reseller/packs; it is required.
+- Set max_total_cents on reseller orders so a price change can't charge more than you confirmed.
