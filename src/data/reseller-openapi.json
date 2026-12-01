@@ -221,6 +221,41 @@
         ],
         "type": "object"
       },
+      "EditApplication": {
+        "description": "A change to a pending application: a left-out field is kept, `null` clears an optional one.",
+        "properties": {
+          "company_name": {
+            "description": "Business name the reseller sells under.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expected_subnets": {
+            "description": "How many /24s the reseller expects to need.",
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "sales_channel": {
+            "description": "How the reseller sells to its customers.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "website": {
+            "description": "The reseller's website, starting with `http://` or `https://`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "IdentityStart": {
         "description": "Where to send the owner to verify their identity.",
         "properties": {
@@ -444,15 +479,27 @@
       "OnboardingChecklist": {
         "description": "The get-started checklist.",
         "properties": {
+          "min_topup_cents": {
+            "description": "What the reseller adds in top-ups before its first order, in cents.",
+            "format": "int64",
+            "type": "integer"
+          },
           "steps": {
             "description": "Every step, in order.",
             "items": {
               "$ref": "#/components/schemas/ChecklistStep"
             },
             "type": "array"
+          },
+          "topped_up_cents": {
+            "description": "What it has added in top-ups so far, in cents. `wallet_funded` is done once this reaches\n`min_topup_cents`.",
+            "format": "int64",
+            "type": "integer"
           }
         },
         "required": [
+          "min_topup_cents",
+          "topped_up_cents",
           "steps"
         ],
         "type": "object"
@@ -467,6 +514,28 @@
           "webhook_added"
         ],
         "type": "string"
+      },
+      "OverviewMetric": {
+        "description": "A number now and in the window before, for the green or red arrow.",
+        "properties": {
+          "now": {
+            "description": "The value now (or in the current window, for money).",
+            "format": "int64",
+            "type": "integer"
+          },
+          "previous": {
+            "description": "The value one window ago; `null` when there is no record that old yet.",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "now"
+        ],
+        "type": "object"
       },
       "PackStatus": {
         "description": "Where a pack stands.",
@@ -939,6 +1008,10 @@
             },
             "type": "array"
           },
+          "cancel_at_period_end": {
+            "description": "Whether the service is set to cancel at that date instead of renewing.",
+            "type": "boolean"
+          },
           "configuration": {
             "description": "Configuration snapshot."
           },
@@ -1128,6 +1201,128 @@
         ],
         "type": "object"
       },
+      "ResellerCustomer": {
+        "description": "One of the reseller's customers, with everything they use.",
+        "properties": {
+          "ips": {
+            "description": "IPs across every item.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "items": {
+            "description": "What they use, oldest first.",
+            "items": {
+              "$ref": "#/components/schemas/ResellerCustomerItem"
+            },
+            "type": "array"
+          },
+          "key": {
+            "description": "Stable within the list: the reference, or the one item it was made from.",
+            "type": "string"
+          },
+          "kind": {
+            "description": "`whole`, `pack` or `mixed`.",
+            "type": "string"
+          },
+          "label": {
+            "description": "The customer's name (the newest item's label).",
+            "type": "string"
+          },
+          "reference": {
+            "description": "The reseller's reference; items with the same reference are one customer.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "since": {
+            "description": "The first item's start.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "status": {
+            "description": "`active` when any item is active, otherwise `suspended`.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "kind",
+          "ips",
+          "status",
+          "since",
+          "items"
+        ],
+        "type": "object"
+      },
+      "ResellerCustomerItem": {
+        "description": "One thing a customer uses: a whole service or a pack login.",
+        "properties": {
+          "ips": {
+            "description": "IPs.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "kind": {
+            "description": "`whole` (a labelled /24 or plan) or `pack` (a login cut from a service).",
+            "type": "string"
+          },
+          "service_id": {
+            "description": "The service, for both kinds.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "since": {
+            "description": "When it was handed to the customer.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "status": {
+            "description": "`active` or `suspended`.",
+            "type": "string"
+          },
+          "subuser_id": {
+            "description": "The pack's login id; `null` for a whole service.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "username": {
+            "description": "The pack's proxy username; `null` for a whole service.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "service_id",
+          "ips",
+          "status",
+          "since"
+        ],
+        "type": "object"
+      },
+      "ResellerCustomerList": {
+        "description": "The reseller's customers, newest first.",
+        "properties": {
+          "customers": {
+            "description": "Customers.",
+            "items": {
+              "$ref": "#/components/schemas/ResellerCustomer"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "customers"
+        ],
+        "type": "object"
+      },
       "ResellerIdentity": {
         "description": "The workspace owner's identity verification. Only what Stripe concluded is kept:\nnever the document or selfie images.",
         "properties": {
@@ -1306,6 +1501,118 @@
           }
         ]
       },
+      "ResellerOverview": {
+        "description": "The reseller's business at a glance.",
+        "properties": {
+          "active_packs": {
+            "$ref": "#/components/schemas/OverviewMetric",
+            "description": "Active packs (customer logins)."
+          },
+          "auto_reload_on": {
+            "description": "Whether wallet auto-reload is on.",
+            "type": "boolean"
+          },
+          "business_volume_cents": {
+            "$ref": "#/components/schemas/OverviewMetric",
+            "description": "What the reseller spent with us in the last 7 or 30 days, to the minute: reseller orders\nand renewals, in cents. `previous` is the same span just before it. The series counts\nwhole UTC days ending today, so this also counts charges made on the day before the\nseries' first day, from the same time of day as now."
+          },
+          "customers": {
+            "$ref": "#/components/schemas/OverviewMetric",
+            "description": "Distinct customers served (logins grouped by reference, and labelled whole services)."
+          },
+          "ips_serving": {
+            "$ref": "#/components/schemas/OverviewMetric",
+            "description": "IPs serving customers."
+          },
+          "period_days": {
+            "description": "The comparison window, in days (7 or 30).",
+            "format": "int64",
+            "type": "integer"
+          },
+          "recent_sales": {
+            "description": "The latest sales to customers, newest first.",
+            "items": {
+              "$ref": "#/components/schemas/ResellerSale"
+            },
+            "type": "array"
+          },
+          "seen_tier_min_subnets": {
+            "description": "The highest tier the reseller has seen unlocked; the unlock plays when `tier.current`\nis above it.",
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "series": {
+            "description": "One point per UTC day of the window (`period_days` points), oldest first, ending today.\nDays before the first recorded day are 0; a day the daily record missed carries the\ncounts recorded before it. Business volume is per day and never carried.",
+            "items": {
+              "$ref": "#/components/schemas/ResellerOverviewDay"
+            },
+            "type": "array"
+          },
+          "tier": {
+            "$ref": "#/components/schemas/ResellerTierCard",
+            "description": "Where the reseller sits on the /24 price list."
+          },
+          "unused_ips": {
+            "description": "IPs in the reseller's services that no customer uses yet.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "period_days",
+          "customers",
+          "ips_serving",
+          "active_packs",
+          "business_volume_cents",
+          "series",
+          "tier",
+          "recent_sales",
+          "unused_ips",
+          "auto_reload_on"
+        ],
+        "type": "object"
+      },
+      "ResellerOverviewDay": {
+        "description": "One day of the Overview's charts.",
+        "properties": {
+          "active_packs": {
+            "description": "Active packs that day.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "business_volume_cents": {
+            "description": "What the reseller spent with us that UTC day, in cents: the charges the overview's\n`business_volume_cents` counts.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "customers": {
+            "description": "Customers served that day.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "day": {
+            "description": "The day (UTC).",
+            "format": "date",
+            "type": "string"
+          },
+          "ips_serving": {
+            "description": "IPs serving customers that day.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day",
+          "customers",
+          "ips_serving",
+          "active_packs",
+          "business_volume_cents"
+        ],
+        "type": "object"
+      },
       "ResellerPack": {
         "description": "A pack.",
         "properties": {
@@ -1462,6 +1769,72 @@
           "status",
           "created_at",
           "identity"
+        ],
+        "type": "object"
+      },
+      "ResellerSale": {
+        "description": "One sale to one of the reseller's customers.",
+        "properties": {
+          "at": {
+            "description": "When it happened.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "customer": {
+            "description": "The customer's name; `null` for a renewal of a service shared between several.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "customers_served": {
+            "description": "For a renewal of a shared service: how many customers it serves.",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "ips": {
+            "description": "IPs in the sale.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "kind": {
+            "description": "`new_sale` (a pack or a whole service handed to a customer) or `renewal`.",
+            "type": "string"
+          },
+          "reference": {
+            "description": "The reseller's reference for the customer.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "whole": {
+            "description": "A whole /24 or plan rather than a pack.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "ips",
+          "whole",
+          "at"
+        ],
+        "type": "object"
+      },
+      "ResellerSeenTier": {
+        "description": "Marks a tier's unlock as seen.",
+        "properties": {
+          "min_subnets": {
+            "description": "The tier's `min_subnets`; it must be one the reseller has reached.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "min_subnets"
         ],
         "type": "object"
       },
@@ -1717,6 +2090,84 @@
         ],
         "type": "object"
       },
+      "ResellerTierCard": {
+        "description": "Where the reseller sits on the /24 price list.",
+        "properties": {
+          "current": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ResellerTierStep",
+                "description": "The tier every held /24 renews at; `null` before the first /24."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "held_subnets": {
+            "description": "/24s held now.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "ips_per_subnet": {
+            "description": "IPs in one /24, to show tiers as IP counts.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "next": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ResellerTierStep",
+                "description": "The next cheaper tier; `null` at the top."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "subnets_to_next": {
+            "description": "/24s more to reach `next`.",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "tiers": {
+            "description": "Every tier, lowest first.",
+            "items": {
+              "$ref": "#/components/schemas/ResellerTierStep"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "tiers",
+          "held_subnets",
+          "ips_per_subnet"
+        ],
+        "type": "object"
+      },
+      "ResellerTierStep": {
+        "description": "One tier of the reseller /24 price list.",
+        "properties": {
+          "min_subnets": {
+            "description": "/24s held from which the tier applies.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "price_cents": {
+            "description": "Monthly price of one /24, in cents.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "min_subnets",
+          "price_cents"
+        ],
+        "type": "object"
+      },
       "ResellerWallet": {
         "description": "The workspace wallet that reseller orders and renewals are paid from. Read-only: top up\nin the dashboard.",
         "properties": {
@@ -1748,6 +2199,41 @@
           "prior_decision"
         ],
         "type": "string"
+      },
+      "ServiceIp": {
+        "description": "One of a service's IPs and how many of its sub-users serve it.",
+        "properties": {
+          "ip": {
+            "description": "The IPv4 address.",
+            "type": "string"
+          },
+          "subusers": {
+            "description": "How many of the service's sub-users serve it, a just-deleted one included until its\nproxy login is gone; 0 when the IP is free.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ip",
+          "subusers"
+        ],
+        "type": "object"
+      },
+      "ServiceIps": {
+        "description": "A service's IPv4 addresses, for choosing a sub-user's IPs.",
+        "properties": {
+          "ips": {
+            "description": "Every IPv4 address of the service, lowest first.",
+            "items": {
+              "$ref": "#/components/schemas/ServiceIp"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "ips"
+        ],
+        "type": "object"
       },
       "SetSubuserIps": {
         "description": "The IPs a sub-user serves, all of them the service's.",
@@ -1842,6 +2328,28 @@
           "bytes_out",
           "first_seen",
           "last_seen"
+        ],
+        "type": "object"
+      },
+      "StartingPrice": {
+        "description": "What an applicant sees before approval: the one lowest per-IP price, never the list, and\nthe first top-up a reseller makes before ordering.",
+        "properties": {
+          "min_topup_cents": {
+            "description": "What a reseller adds to its wallet before its first order, in cents.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "per_ip_cents": {
+            "description": "The cheapest /24 tier divided by its IPs, in cents, rounded; `null` before prices are set.",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "min_topup_cents"
         ],
         "type": "object"
       },
@@ -2501,6 +3009,46 @@
         ]
       }
     },
+    "/v1/reseller/application": {
+      "patch": {
+        "description": "Changes the details of the workspace's application while it waits for review. A left-out\nfield is kept and `null` clears an optional one; the same checks as applying hold.\n\n# Errors\nReturns validation errors, `Forbidden` for plain members, `NotFound` without an application,\nand `Conflict` with code `application_not_pending` once it was decided.",
+        "operationId": "edit_application",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditApplication"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResellerProfile"
+                }
+              }
+            }
+          },
+          "400": {},
+          "403": {},
+          "404": {},
+          "409": {}
+        },
+        "security": [
+          {
+            "api_key": []
+          }
+        ],
+        "summary": "Edit a pending application",
+        "tags": [
+          "Resellers"
+        ]
+      }
+    },
     "/v1/reseller/apply": {
       "post": {
         "description": "Apply to resell for the current workspace. The workspace owner then verifies their\nidentity (`POST /reseller/identity`), which activates the application; staff can also\ndecide it themselves.\n\n# Errors\nReturns validation errors, `Forbidden` for plain members and `Conflict` if the\nworkspace already has an application that was not rejected.",
@@ -2538,6 +3086,33 @@
         ]
       }
     },
+    "/v1/reseller/customers": {
+      "get": {
+        "description": "Every customer the reseller serves, with what they use: whole /24s or plans handed to them,\nand packs (logins cut from a service). Items with the same reference are one customer.\nApproved resellers only.\n\n# Errors\nReturns `Forbidden` unless the workspace is an approved reseller.",
+        "operationId": "customers",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResellerCustomerList"
+                }
+              }
+            }
+          },
+          "403": {}
+        },
+        "security": [
+          {
+            "api_key": []
+          }
+        ],
+        "summary": "List customers",
+        "tags": [
+          "Resellers"
+        ]
+      }
+    },
     "/v1/reseller/identity": {
       "post": {
         "description": "Start or resume the workspace owner's identity verification (ID document and matching\nselfie, through Stripe Identity). Open the returned URL right away: it works once.\n\n# Errors\n`Forbidden` for anyone but the workspace owner, `NotFound` before applying, `Conflict` when\nthere is nothing to verify, `ServiceUnavailable` when Stripe cannot be reached.",
@@ -2570,7 +3145,7 @@
     },
     "/v1/reseller/inventory": {
       "get": {
-        "description": "What can be bought right now: whole /24s and plan IPs per carrier, in all and at\neach of the carrier's physical sites. Approved resellers only.\n\n# Errors\nReturns `Forbidden` unless the workspace is an approved reseller.",
+        "description": "What can be bought right now: whole /24s and plan IPs per carrier, in all and at\neach of the carrier's physical sites. Approved resellers only.\n\nThe counts can be up to 15 seconds old. An order is always checked against the stock\nas it is at that moment.\n\n# Errors\nReturns `Forbidden` unless the workspace is an approved reseller.",
         "operationId": "inventory",
         "responses": {
           "200": {
@@ -2624,7 +3199,7 @@
     },
     "/v1/reseller/orders": {
       "post": {
-        "description": "Buy dedicated /24s or a pay-as-you-go plan from the workspace wallet, at the\nreseller price list. Send a fresh `Idempotency-Key` (UUID) per order: a retry\nwith the same key returns the first answer and never charges twice.\n\n# Errors\nReturns `BadRequest` for a missing key, bad order, or unknown carrier or site, `Forbidden`\nunless an owner or admin of an approved reseller, and `Conflict` when prices are\nnot set, stock or the wallet is short, or the key was used for another order.",
+        "description": "Buy dedicated /24s or a pay-as-you-go plan from the workspace wallet, at the\nreseller price list. Send a fresh `Idempotency-Key` (UUID) per order: a retry\nwith the same key returns the first answer and never charges twice.\n\n# Errors\nReturns `BadRequest` for a missing key, bad order, or unknown carrier or site, `Forbidden`\nunless an owner or admin of an approved reseller that has added $250 in top-ups (code\n`reseller_topup_required` until then), and `Conflict` when prices are\nnot set, stock or the wallet is short, or the key was used for another order.",
         "operationId": "order",
         "parameters": [
           {
@@ -2681,9 +3256,82 @@
         ]
       }
     },
+    "/v1/reseller/overview": {
+      "get": {
+        "description": "The reseller's business at a glance: customers, IPs serving them, active packs and what it\nspent with us, each against the window before; every day of the window for the charts; where\nit sits on the /24 price list; and its latest sales. Approved resellers only.\n\nBusiness volume is the last 7 or 30 days to the minute, against the same span just before\nit. The series counts whole UTC days ending today, so the card also counts charges made on\nthe day before the series' first day, from the same time of day as now.\n\n# Errors\nReturns `BadRequest` for a period other than 7 or 30 days, `Forbidden` unless the workspace\nis an approved reseller.",
+        "operationId": "overview",
+        "parameters": [
+          {
+            "description": "7 or 30 days; 30 when left out.",
+            "in": "query",
+            "name": "period",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResellerOverview"
+                }
+              }
+            }
+          },
+          "400": {},
+          "403": {}
+        },
+        "security": [
+          {
+            "api_key": []
+          }
+        ],
+        "summary": "Get the overview",
+        "tags": [
+          "Resellers"
+        ]
+      }
+    },
+    "/v1/reseller/overview/seen-tier": {
+      "post": {
+        "description": "Records that the reseller saw the unlock of a tier it has reached, so it plays once.\n\n# Errors\nReturns `BadRequest` for a tier the reseller has not reached, `Forbidden` unless the\nworkspace is an approved reseller.",
+        "operationId": "seen_tier",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResellerSeenTier"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "400": {},
+          "403": {}
+        },
+        "security": [
+          {
+            "api_key": []
+          }
+        ],
+        "summary": "Mark a tier's unlock as seen",
+        "tags": [
+          "Resellers"
+        ]
+      }
+    },
     "/v1/reseller/packs": {
       "post": {
-        "description": "A customer's sub-user of `ips` IPs that no other sub-user serves. It is carved at once from\nspare IPs of one of the workspace's working /24s or plans that match the carrier, site and\nuse case (`201`, with the sub-user and its password). When none has room, the smallest\npay-as-you-go plan that fits is bought from the wallet (`202`, `pending`); the sub-user is\ncreated as soon as the plan is provisioned, `pack.ready` is sent, and this pack shows it.\nA plan bought for a pack stays and renews; its spare IPs serve later packs.\n\nSend a fresh `Idempotency-Key` (UUID) per pack: a retry with the same key returns the same\npack (`200`) and never charges or creates twice.\n\n# Errors\nReturns `BadRequest` for a missing key, a bad pack, or an unknown carrier or site,\n`Forbidden` unless an owner or admin of an approved reseller, `Conflict` when the key was\nused for another pack, a whitelisted client IP is already in use in the workspace, prices\nare not set or stock or the wallet is short, and `ServiceUnavailable` when our proxy\nservers did not take the sub-user. Nothing is charged or created on an error.",
+        "description": "A customer's sub-user of `ips` IPs that no other sub-user serves. It is carved at once from\nspare IPs of one of the workspace's working /24s or plans that match the carrier, site and\nuse case (`201`, with the sub-user and its password). When none has room, the smallest\npay-as-you-go plan that fits is bought from the wallet (`202`, `pending`); the sub-user is\ncreated as soon as the plan is provisioned, `pack.ready` is sent, and this pack shows it.\nA plan bought for a pack stays and renews; its spare IPs serve later packs.\n\nSend a fresh `Idempotency-Key` (UUID) per pack: a retry with the same key returns the same\npack (`200`) and never charges or creates twice.\n\n# Errors\nReturns `BadRequest` for a missing key, a bad pack, or an unknown carrier or site,\n`Forbidden` unless an owner or admin of an approved reseller (code\n`reseller_topup_required` when the pack must buy a plan before $250 is added in top-ups),\n`Conflict` when the key was\nused for another pack, a whitelisted client IP is already in use in the workspace, prices\nare not set or stock or the wallet is short, and `ServiceUnavailable` when our proxy\nservers did not take the sub-user. Nothing is charged or created on an error.",
         "operationId": "create",
         "parameters": [
           {
@@ -2903,6 +3551,56 @@
           }
         ],
         "summary": "Label a service",
+        "tags": [
+          "Resellers"
+        ]
+      }
+    },
+    "/v1/reseller/services/{service_id}/ips": {
+      "get": {
+        "description": "Every IPv4 address of a reseller service, lowest first, with how many of its sub-users\nserve each one, for choosing a sub-user's IPs. A sub-user deleted moments ago still counts\nuntil its proxy login is gone. `exclude_subuser` leaves one sub-user out of the counts,\nsuch as the one whose IPs are being changed.\n\n# Errors\nReturns `Forbidden` unless an owner or admin of an approved reseller, `NotFound` for a\nservice that is not one of the workspace's reseller services, and `Conflict` while the\nservice's proxies are not provisioned (its IPs may not all be assigned yet).",
+        "operationId": "ips",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "service_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A sub-user to leave out of the counts, such as the one whose IPs are being changed.",
+            "in": "query",
+            "name": "exclude_subuser",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceIps"
+                }
+              }
+            }
+          },
+          "403": {},
+          "404": {},
+          "409": {}
+        },
+        "security": [
+          {
+            "api_key": []
+          }
+        ],
+        "summary": "List a service's IPs",
         "tags": [
           "Resellers"
         ]
@@ -3431,6 +4129,32 @@
           }
         ],
         "summary": "Set a sub-user's whitelist",
+        "tags": [
+          "Resellers"
+        ]
+      }
+    },
+    "/v1/reseller/starting-price": {
+      "get": {
+        "description": "What any signed-in workspace may see before applying: the lowest per-IP price a reseller\nreaches (the cheapest /24 tier over its IPs) and the first top-up before ordering. Never the\nprice list itself, which stays for approved resellers.\n\n# Errors\nReturns a database error.",
+        "operationId": "starting_price",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartingPrice"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "api_key": []
+          }
+        ],
+        "summary": "Get the starting price",
         "tags": [
           "Resellers"
         ]
