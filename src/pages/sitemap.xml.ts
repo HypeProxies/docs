@@ -2,7 +2,8 @@ import type { APIRoute } from 'astro';
 import { guideUrl, RESELLER_API_PATH, servicesWithGuides, serviceUrl } from '../lib/site';
 
 export const GET: APIRoute = async ({ site }) => {
-  const services = await servicesWithGuides();
+  // A service with no guides yet is a "Coming soon" page, marked noindex: not listed.
+  const services = (await servicesWithGuides()).filter(({ guides }) => guides.length > 0);
   const pages: { path: string; lastmod?: Date }[] = [
     { path: '/' },
     ...services.map(({ service }) => ({ path: serviceUrl(service) })),

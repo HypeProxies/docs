@@ -6,6 +6,7 @@ import HelpCard from '../../components/HelpCard.astro';
 import ServiceIcon from '../../components/ServiceIcon.astro';
 import Base from '../../layouts/Base.astro';
 import { formatDate, guideUrl, serviceUrl, servicesWithGuides, type Guide, type Service } from '../../lib/site';
+import { techArticle } from '../../lib/structured-data';
 
 export const getStaticPaths = (async () =>
   (await servicesWithGuides()).flatMap(({ service, guides }) =>
@@ -25,12 +26,19 @@ const { service, guide, related } = Astro.props;
 const { Content, headings } = await render(guide);
 const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
 const updated = guide.data.last_updated;
+const article = techArticle({
+  headline: guide.data.title,
+  description: guide.data.description,
+  url: new URL(guideUrl(guide), Astro.site).href,
+  dateModified: updated,
+});
 ---
 
 <Base
   title={guide.data.title}
   description={guide.data.description}
   crumbs={[{ label: 'Docs', href: '/' }, { label: service.data.title, href: serviceUrl(service) }, { label: guide.data.title }]}
+  structuredData={[article]}
 >
   <ServiceIcon slot="icon" icon={service.data.icon} />
 

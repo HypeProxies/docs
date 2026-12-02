@@ -6,11 +6,12 @@ import HelpCard from '../components/HelpCard.astro';
 import ServiceIcon from '../components/ServiceIcon.astro';
 import Base from '../layouts/Base.astro';
 import { API_QUICKSTART_PATH, guideUrl, links, RESELLER_API_PATH, servicesWithGuides, serviceUrl, SITE_DESCRIPTION } from '../lib/site';
+import { siteGraph } from '../lib/structured-data';
 
 const services = await servicesWithGuides();
 ---
 
-<Base crumbs={[{ label: 'Docs' }]}>
+<Base crumbs={[{ label: 'Docs' }]} structuredData={siteGraph(Astro.site!)}>
   <BookOpen slot="icon" size={16} stroke-width={1.75} aria-hidden="true" />
 
   <header class="max-w-[720px]">

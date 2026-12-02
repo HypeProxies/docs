@@ -14,6 +14,8 @@ export default function ResellerReference() {
   // Scalar reads its light/dark mode once, at mount, and marks it on <body>. Later site theme
   // changes swap that class directly, so the reference is not rebuilt (or scrolled) on a toggle.
   useEffect(() => {
+    // The page's server-rendered outline of the reference (api/reseller/index.astro) is replaced by it.
+    document.querySelector('[data-api-outline]')?.remove();
     const sync = () => {
       const dark = currentTheme() === 'dark';
       document.body.classList.toggle('dark-mode', dark);

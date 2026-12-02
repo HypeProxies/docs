@@ -10,6 +10,7 @@ import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
 import Sidebar from '../components/Sidebar.astro';
 import { servicesWithGuides, SITE_DESCRIPTION, SITE_TITLE } from '../lib/site';
+import { breadcrumbList, serializeGraph } from '../lib/structured-data';
 import { THEME_KEY } from '../scripts/theme-key';
 
 interface Props {
@@ -19,9 +20,13 @@ interface Props {
   crumbs: Crumb[];
   /** Pages that bring their own layout inside the content area (the API reference). */
   fullWidth?: boolean;
+  /** Keep the page out of search results (a service with no guides yet, the 404 page). */
+  noindex?: boolean;
+  /** schema.org things describing the page (lib/structured-data.ts); a breadcrumb list is added. */
+  structuredData?: Record<string, unknown>[];
 }
 
-const { title, description = SITE_DESCRIPTION, crumbs, fullWidth = false } = Astro.props;
+const { title, description = SITE_DESCRIPTION, crumbs, fullWidth = false, noindex = false, structuredData = [] } = Astro.props;
 const fullTitle = title ? `${title} | ${SITE_TITLE}` : SITE_TITLE;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 /** The preview image link unfurls (Slack, X, iMessage, LinkedIn) show for every page. */
@@ -37,6 +42,7 @@ const services = await servicesWithGuides();
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex" />}
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={SITE_TITLE} />
     <meta property="og:title" content={fullTitle} />
@@ -51,6 +57,10 @@ const services = await servicesWithGuides();
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png" />
     <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png" />
+    <script
+      type="application/ld+json"
+      set:html={serializeGraph([...structuredData, ...(crumbs.length > 1 ? [breadcrumbList(crumbs, canonical, Astro.site!)] : [])])}
+    />
     <script is:inline define:vars={{ THEME_KEY }}>
       try {
         const theme = localStorage.getItem(THEME_KEY);
