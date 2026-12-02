@@ -25,7 +25,7 @@ const { title, description = SITE_DESCRIPTION, crumbs, fullWidth = false } = Ast
 const fullTitle = title ? `${title} | ${SITE_TITLE}` : SITE_TITLE;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 /** The preview image link unfurls (Slack, X, iMessage, LinkedIn) show for every page. */
-const previewImage = new URL('/assets/img/og-default.png', Astro.site).href;
+const previewImage = new URL('/assets/img/og-docs.png', Astro.site).href;
 const services = await servicesWithGuides();
 ---
 
