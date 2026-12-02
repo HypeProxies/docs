@@ -5,15 +5,29 @@ import FileText from '@lucide/astro/icons/file-text';
 import type { GetStaticPaths } from 'astro';
 import ServiceIcon from '../../components/ServiceIcon.astro';
 import Base from '../../layouts/Base.astro';
-import { guideUrl, links, servicesWithGuides, type ServiceWithGuides } from '../../lib/site';
+import { guideUrl, links, servicesWithGuides, serviceUrl, type ServiceWithGuides } from '../../lib/site';
+import { collectionPage } from '../../lib/structured-data';
 
 export const getStaticPaths = (async () =>
   (await servicesWithGuides()).map((entry) => ({ params: { service: entry.service.id }, props: entry }))) satisfies GetStaticPaths;
 
 const { service, guides } = Astro.props as ServiceWithGuides;
+const absolute = (path: string) => new URL(path, Astro.site).href;
+const page = collectionPage({
+  name: service.data.title,
+  description: service.data.description,
+  url: absolute(serviceUrl(service)),
+  parts: guides.map((guide) => absolute(guideUrl(guide))),
+});
 ---
 
-<Base title={service.data.title} description={service.data.description} crumbs={[{ label: 'Docs', href: '/' }, { label: service.data.title }]}>
+<Base
+  title={service.data.title}
+  description={service.data.description}
+  crumbs={[{ label: 'Docs', href: '/' }, { label: service.data.title }]}
+  noindex={guides.length === 0}
+  structuredData={[page]}
+>
   <ServiceIcon slot="icon" icon={service.data.icon} />
 
   <header class="max-w-[720px]">

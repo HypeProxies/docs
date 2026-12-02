@@ -149,6 +149,114 @@ async function open(context, path, label) {
   return page;
 }
 
+/** Services with no guides yet: shown as "Coming soon", kept out of search engines. */
+const EMPTY_SERVICES = ['/bare-metal/', '/vps/'];
+const INDEXED_PAGES = ['/', '/mac-mini/', '/proxy/', '/mac-mini/connecting.html', '/proxy/api-quickstart.html', '/api/reseller/'];
+const SITE = 'https://docs.hypeproxies.com';
+
+/** The JSON-LD blocks of an HTML page, parsed; a block that does not parse is reported and skipped. */
+function jsonLd(html, label) {
+  const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+  const parsed = [];
+  for (const block of blocks) {
+    try {
+      parsed.push(JSON.parse(block));
+    } catch (error) {
+      check(`${label}: JSON-LD parses`, false, error.message);
+    }
+  }
+  return parsed.flatMap((data) => data['@graph'] ?? [data]);
+}
+
+const metaContent = (html, name) =>
+  html.match(new RegExp(`<meta (?:name|property)="${name}" content="([^"]*)"`))?.[1];
+
+async function fetchText(path) {
+  const response = await fetch(BASE + path);
+  return { status: response.status, type: response.headers.get('content-type') ?? '', text: await response.text() };
+}
+
+/** Structured data, the API page without JavaScript, noindex, robots.txt and the llms files. */
+async function checkCrawlerView() {
+  const sitemap = (await fetchText('/sitemap.xml')).text;
+
+  for (const path of [...INDEXED_PAGES, ...EMPTY_SERVICES]) {
+    const { text: html } = await fetchText(path);
+    const label = `crawler ${path}`;
+    const items = jsonLd(html, label);
+    const types = items.map((item) => item['@type']);
+    check(`${label}: has JSON-LD`, items.length > 0, types.join(', '));
+    const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+    check(`${label}: JSON-LD escapes "<"`, blocks.every((block) => !block.includes('<')));
+    if (path === '/') {
+      check(`${label}: WebSite and Organization`, types.includes('WebSite') && types.includes('Organization'), types.join(', '));
+    } else {
+      const crumbs = items.find((item) => item['@type'] === 'BreadcrumbList')?.itemListElement ?? [];
+      const urls = crumbs.map((c) => c.item);
+      check(
+        `${label}: BreadcrumbList from Docs to this page`,
+        crumbs.length >= 2 && urls[0] === `${SITE}/` && urls.at(-1) === SITE + path && urls.every((u) => u.startsWith(SITE)),
+        urls.join(' > '),
+      );
+    }
+    if (path.endsWith('.html')) {
+      const article = items.find((item) => item['@type'] === 'TechArticle');
+      check(`${label}: TechArticle with headline and dateModified`, article?.headline && /^\d{4}-\d{2}-\d{2}$/.test(article?.dateModified ?? ''));
+    }
+    const robots = metaContent(html, 'robots') ?? '';
+    const listed = sitemap.includes(`<loc>${SITE}${path}</loc>`);
+    if (EMPTY_SERVICES.includes(path)) {
+      check(`${label}: empty service is noindex`, robots.includes('noindex'), robots || 'no robots meta');
+      check(`${label}: empty service is not in sitemap.xml`, !listed);
+    } else {
+      check(`${label}: indexable`, !robots.includes('noindex'), robots);
+      check(`${label}: in sitemap.xml`, listed);
+    }
+    check(`${label}: footer links /llms.txt and /llms-full.txt`, html.includes('href="/llms.txt"') && html.includes('href="/llms-full.txt"'));
+  }
+
+  // The API reference is drawn by JavaScript; crawlers that don't run it still get its outline.
+  {
+    const { text: html } = await fetchText('/api/reseller/');
+    const description = metaContent(html, 'description') ?? '';
+    check('API page without JS: meta description of 110-160 characters', description.length >= 110 && description.length <= 160, `${description.length}: ${description}`);
+    check('API page without JS: one <h1>', (html.match(/<h1[\s>]/g) ?? []).length === 1);
+    const sections = html.match(/<h2[\s>]/g) ?? [];
+    check('API page without JS: an <h2> per section (Proxies, Resellers)', sections.length >= 2, sections.length);
+    const spec = JSON.parse((await fetchText('/api/reseller/openapi.json')).text);
+    const operations = Object.entries(spec.paths).flatMap(([path, item]) =>
+      Object.keys(item).filter((m) => ['get', 'put', 'post', 'delete', 'patch'].includes(m)).map((m) => `${m.toUpperCase()} ${path}`),
+    );
+    const missing = operations.filter((op) => !htmlText(html).includes(op));
+    check(`API page without JS: lists all ${operations.length} operations`, missing.length === 0, missing.slice(0, 3).join(', '));
+  }
+
+  {
+    const { text } = await fetchText('/robots.txt');
+    check('robots.txt allows every crawler and names the sitemap', /^User-agent: \*$/m.test(text) && /^Allow: \/$/m.test(text) && text.includes(`Sitemap: ${SITE}/sitemap.xml`), JSON.stringify(text));
+  }
+
+  {
+    const full = await fetchText('/llms-full.txt');
+    check('/llms-full.txt answers 200 as plain text', full.status === 200 && full.type.startsWith('text/plain'), `${full.status} ${full.type}`);
+    for (const path of ['/mac-mini/connecting.html', '/proxy/api-quickstart.html', '/monitoring/windows-servers.html']) {
+      const { text: html } = await fetchText(path);
+      const title = html.match(/<h1[^>]*>([^<]*)<\/h1>/)?.[1];
+      check(`/llms-full.txt has the guide "${title}" with its URL`, title && full.text.includes(`# ${title}`) && full.text.includes(SITE + path));
+    }
+    check('/llms-full.txt has the API operations', full.text.includes('POST /v1/reseller/orders') && full.text.includes('GET /v1/service/proxy/{instance_id}/whitelists'));
+    check('/llms-full.txt has no front matter left in', !/^last_updated:/m.test(full.text));
+    const index = await fetchText('/llms.txt');
+    check('/llms.txt links /llms-full.txt', index.text.includes(`${SITE}/llms-full.txt`));
+    const quickstart = (await fetchText('/proxy/api-quickstart.html')).text;
+    check('API quickstart links /llms.txt', /<a [^>]*href="(https:\/\/docs\.hypeproxies\.com)?\/llms\.txt"/.test(quickstart));
+  }
+}
+
+/** Visible text of HTML, tags dropped and entities decoded enough for paths like {instance_id}. */
+const htmlText = (html) =>
+  html.replace(/<[^>]+>/g, ' ').replace(/&#123;/g, '{').replace(/&#125;/g, '}').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
+
 await rm(OUT, { recursive: true, force: true });
 await mkdir(OUT, { recursive: true });
 
@@ -166,6 +274,9 @@ try {
     const response = await fetch(BASE + path);
     check(`legacy URL ${path} answers 200`, response.status === 200, response.status);
   }
+
+  // Search and AI crawlers read the HTML as served, without running JavaScript.
+  await checkCrawlerView();
 
   // Screenshots: every page in every mode, plus layout checks per page.
   for (const mode of MODES) {
@@ -190,6 +301,7 @@ try {
       if (name === 'reseller-api') {
         const scalarDark = await page.evaluate(() => document.querySelector('.dark-mode') !== null);
         check(`${label}: Scalar mode follows the site theme`, scalarDark === (mode.colorScheme === 'dark'));
+        check(`${label}: the outline is gone once the reference is shown`, (await page.locator('[data-api-outline]').count()) === 0);
       }
       await page.screenshot({ path: join(OUT, `${name}-${mode.name}.png`), fullPage: name !== 'reseller-api' });
       page.finish();

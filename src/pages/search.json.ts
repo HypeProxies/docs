@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { resellerSearchText, resellerSpec } from '../lib/reseller-spec';
+import { API_DESCRIPTION, resellerSearchText } from '../lib/reseller-spec';
 import { guideUrl, htmlToText, RESELLER_API_PATH, servicesWithGuides } from '../lib/site';
 
 /** The search index read by src/scripts/search.ts. */
@@ -17,7 +17,7 @@ export const GET: APIRoute = async () => {
     title: 'Reseller API reference',
     section: 'Developers',
     url: RESELLER_API_PATH,
-    description: resellerSpec.info.summary ?? resellerSpec.info.title,
+    description: API_DESCRIPTION,
     content: resellerSearchText,
   };
   return Response.json([...guides, reseller]);

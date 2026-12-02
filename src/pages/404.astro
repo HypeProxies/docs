@@ -5,7 +5,7 @@ import Base from '../layouts/Base.astro';
 import { links } from '../lib/site';
 ---
 
-<Base title="Page not found" crumbs={[{ label: 'Docs', href: '/' }, { label: 'Page not found' }]}>
+<Base title="Page not found" noindex crumbs={[{ label: 'Docs', href: '/' }, { label: 'Page not found' }]}>
   <FileQuestion slot="icon" size={16} stroke-width={1.75} aria-hidden="true" />
 
   <section class="card max-w-[640px] p-24">

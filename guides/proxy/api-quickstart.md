@@ -143,6 +143,8 @@ You have access to the HypeProxies API through the environment variable HYPEPROX
 - Rules: Never print or log HYPEPROXIES_API_KEY or proxy passwords (GET /v1/service/proxy and /list return them). Send a new UUID Idempotency-Key header on every POST /v1/reseller/orders and POST /v1/reseller/packs. Ask before any action that spends wallet balance or replaces IPs.
 ```
 
+Agents that read docs can start from [llms.txt](/llms.txt), a short index of these docs, or load [llms-full.txt](/llms-full.txt): every guide and every API operation in one file.
+
 > **Note:** Any agent that reads OpenAPI specs can fetch `https://docs.hypeproxies.com/api/reseller/openapi.json` to find exact request fields, error codes, and how to verify webhook signatures.
 
 ## Security best practices
