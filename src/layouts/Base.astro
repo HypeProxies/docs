@@ -24,6 +24,8 @@ interface Props {
 const { title, description = SITE_DESCRIPTION, crumbs, fullWidth = false } = Astro.props;
 const fullTitle = title ? `${title} | ${SITE_TITLE}` : SITE_TITLE;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
+/** The preview image link unfurls (Slack, X, iMessage, LinkedIn) show for every page. */
+const previewImage = new URL('/assets/img/og-default.png', Astro.site).href;
 const services = await servicesWithGuides();
 ---
 
@@ -40,6 +42,12 @@ const services = await servicesWithGuides();
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={previewImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="HypeProxies Docs: guides and API reference" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={previewImage} />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png" />
     <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png" />
