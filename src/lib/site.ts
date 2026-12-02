@@ -23,6 +23,8 @@ export const links = {
 } as const;
 
 export const RESELLER_API_PATH = '/api/reseller/';
+/** The API quickstart guide (guides/proxy/api-quickstart.md): keys, the ApiKey header, AI agents. */
+export const API_QUICKSTART_PATH = '/proxy/api-quickstart.html';
 
 export type Service = CollectionEntry<'services'>;
 export type Guide = CollectionEntry<'guides'>;

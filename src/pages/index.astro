@@ -5,7 +5,7 @@ import BookOpen from '@lucide/astro/icons/book-open';
 import HelpCard from '../components/HelpCard.astro';
 import ServiceIcon from '../components/ServiceIcon.astro';
 import Base from '../layouts/Base.astro';
-import { guideUrl, links, RESELLER_API_PATH, servicesWithGuides, serviceUrl, SITE_DESCRIPTION } from '../lib/site';
+import { API_QUICKSTART_PATH, guideUrl, links, RESELLER_API_PATH, servicesWithGuides, serviceUrl, SITE_DESCRIPTION } from '../lib/site';
 
 const services = await servicesWithGuides();
 ---
@@ -71,9 +71,12 @@ const services = await servicesWithGuides();
           your wallet, split them into proxy logins for your customers and get webhooks when things change.
         </p>
       </div>
-      <a class="btn btn-primary self-start sm:self-center" href={RESELLER_API_PATH}>
-        API reference <ArrowRight size={14} aria-hidden="true" />
-      </a>
+      <div class="flex flex-wrap gap-8 self-start sm:self-center">
+        <a class="btn btn-secondary" href={API_QUICKSTART_PATH}>Quickstart</a>
+        <a class="btn btn-primary" href={RESELLER_API_PATH}>
+          API reference <ArrowRight size={14} aria-hidden="true" />
+        </a>
+      </div>
     </section>
     <div class="tray-footer">
       <span>API keys are created in the new dashboard.</span>
