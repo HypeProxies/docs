@@ -8,14 +8,13 @@ import { links, SITE_DESCRIPTION, SITE_TITLE } from './site';
 type Thing = Record<string, unknown>;
 
 const ORGANIZATION_ID = `${links.website}/#organization`;
+/** The publisher named in full on every page: crawlers don't follow an @id to another page. */
+const PUBLISHER = { '@type': 'Organization', '@id': ORGANIZATION_ID, name: 'HypeProxies', url: links.website };
 
 /** The docs site and the company that publishes it: the home page. */
 export const siteGraph = (site: URL): Thing[] => [
   {
-    '@type': 'Organization',
-    '@id': ORGANIZATION_ID,
-    name: 'HypeProxies',
-    url: links.website,
+    ...PUBLISHER,
     logo: new URL('/assets/img/logo-mark.png', site).href,
   },
   {
@@ -24,7 +23,7 @@ export const siteGraph = (site: URL): Thing[] => [
     name: SITE_TITLE,
     description: SITE_DESCRIPTION,
     url: new URL('/', site).href,
-    publisher: { '@id': ORGANIZATION_ID },
+    publisher: PUBLISHER,
     inLanguage: 'en',
   },
 ];
@@ -47,7 +46,7 @@ export const techArticle = (page: { headline: string; description: string; url: 
   description: page.description,
   url: page.url,
   ...(page.dateModified && { dateModified: page.dateModified.toISOString().slice(0, 10) }),
-  publisher: { '@id': ORGANIZATION_ID },
+  publisher: PUBLISHER,
   inLanguage: 'en',
 });
 

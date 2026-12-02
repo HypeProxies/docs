@@ -8,11 +8,22 @@ import { guideUrl, RESELLER_API_PATH, servicesWithGuides, SITE_DESCRIPTION, SITE
  */
 export const GET: APIRoute = async ({ site }) => {
   const absolute = (path: string) => new URL(path, site).href;
-  // Guides link each other as files (../vps/connecting.md#ssh); here they become page URLs.
-  const fileLinks = (markdown: string, from: string) =>
-    markdown.replace(/\]\((?![a-z][a-z0-9+.-]*:|\/|#)([^)\s]+?)\.md(#[^)\s]*)?\)/gi, (_, file: string, hash = '') =>
-      `](${new URL(`${file}.html${hash}`, absolute(from)).href})`,
-    );
+  // Every link becomes an absolute URL: a guide's own anchors (#ssh) to its page, links to other
+  // guides written as files (../vps/connecting.md#ssh, as on GitHub) to their pages.
+  const absoluteLinks = (markdown: string, page: string) =>
+    markdown.replace(/\]\(\s*(<[^>]*>|[^)\s]+)((?:\s+"[^"]*")?)\s*\)/g, (_, raw: string, title: string) => {
+      const href = raw.replace(/^<|>$/g, '');
+      const resolved = /^[a-z][a-z0-9+.-]*:/i.test(href)
+        ? href
+        : new URL(href.replace(/\.md(?=$|#)/, '.html'), absolute(page)).href;
+      return `](${resolved}${title})`;
+    });
+  // An operation's description has its own "# Errors" and the like; under "### METHOD path" they move down.
+  const nested = (markdown: string) =>
+    markdown
+      .split(/^(```[\s\S]*?^```)/m)
+      .map((part, i) => (i % 2 ? part : part.replace(/^(#{1,3}) /gm, '###$1 ')))
+      .join('');
 
   const guides = (await servicesWithGuides()).flatMap(({ service, guides }) =>
     guides.map((guide) =>
@@ -24,7 +35,7 @@ export const GET: APIRoute = async ({ site }) => {
         '',
         guide.data.description,
         '',
-        fileLinks((guide.body ?? '').trim(), guideUrl(guide)),
+        absoluteLinks((guide.body ?? '').trim(), guideUrl(guide)),
       ].join('\n'),
     ),
   );
@@ -38,7 +49,7 @@ export const GET: APIRoute = async ({ site }) => {
     ...apiSections.flatMap(({ tag, operations }) => [
       '',
       `## ${tag}`,
-      ...operations.flatMap((op) => ['', `### ${op.method} ${op.path}: ${op.summary}`, ...(op.description ? ['', op.description.trim()] : [])]),
+      ...operations.flatMap((op) => ['', `### ${op.method} ${op.path}: ${op.summary}`, ...(op.description ? ['', nested(op.description.trim())] : [])]),
     ]),
   ].join('\n');
 

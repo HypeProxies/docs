@@ -2,6 +2,9 @@
 
 > Official documentation and API reference for HypeProxies dedicated ISP proxies, cloud servers (VPS, bare metal, Mac mini), and the Reseller API.
 
+## Proxy Authentication
+- Proxies use username:password authentication, with optional IP whitelisting via the app dashboard (https://app.hypeproxies.com) and API.
+
 ## API Connection Basics
 - Base URL: https://app.hypeproxies.com/api
 - Authentication header: Authorization: ApiKey <YOUR_API_KEY>

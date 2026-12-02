@@ -201,6 +201,7 @@ async function checkCrawlerView() {
     }
     if (path.endsWith('.html')) {
       const article = items.find((item) => item['@type'] === 'TechArticle');
+      check(`${label}: publisher named on the page itself`, article?.publisher?.name === 'HypeProxies');
       check(`${label}: TechArticle with headline and dateModified`, article?.headline && /^\d{4}-\d{2}-\d{2}$/.test(article?.dateModified ?? ''));
     }
     const robots = metaContent(html, 'robots') ?? '';
@@ -246,6 +247,12 @@ async function checkCrawlerView() {
     }
     check('/llms-full.txt has the API operations', full.text.includes('POST /v1/reseller/orders') && full.text.includes('GET /v1/service/proxy/{instance_id}/whitelists'));
     check('/llms-full.txt has no front matter left in', !/^last_updated:/m.test(full.text));
+    // Each guide and the API is one "# " document; nothing inside them may start another.
+    const outsideCode = full.text.replace(/^```[\s\S]*?^```/gm, '');
+    const documents = outsideCode.match(/^# .*/gm) ?? [];
+    check('/llms-full.txt: one top-level heading per guide, the API and the file', documents.length === 5, documents.join(' | '));
+    check('/llms-full.txt: no link points inside llms-full.txt', !/\]\(#/.test(outsideCode));
+    check('/llms-full.txt: links between guides are page URLs', !/\]\(<?[^)\s]*\.md[#)>\s]/.test(outsideCode));
     const index = await fetchText('/llms.txt');
     check('/llms.txt links /llms-full.txt', index.text.includes(`${SITE}/llms-full.txt`));
     const quickstart = (await fetchText('/proxy/api-quickstart.html')).text;
